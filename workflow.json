@@ -1,0 +1,69 @@
+{
+  "name": "Google Sheet → Gmail Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "minutes", "minutesInterval": 5 }] }
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "readAllRows",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Sheet1", "mode": "name" }
+      },
+      "name": "Read Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [{
+            "value1": "={{ $json[\"Status\"] }}",
+            "operation": "equals",
+            "value2": "Send"
+          }]
+        }
+      },
+      "name": "Filter: Status = Send",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json[\"Email\"] }}",
+        "subject": "={{ $json[\"Subject\"] }}",
+        "message": "Hi {{ $json[\"Name\"] }},\n\n{{ $json[\"Message\"] }}\n\nRegards,\nAleesha Tariq",
+        "options": {}
+      },
+      "name": "Send Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "position": [900, 240]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Sheet1", "mode": "name" },
+        "columnToMatchOn": "Email",
+        "valueToMatchOn": "={{ $json[\"Email\"] }}",
+        "fieldsUi": {
+          "values": [{ "column": "Status", "fieldValue": "Sent" }]
+        }
+      },
+      "name": "Update Status → Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [1120, 240]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger":     { "main": [[{ "node": "Read Google Sheet",    "type": "main", "index": 0 }]] },
+    "Read Google Sheet":    { "main": [[{ "node": "Filter: Status = Send","type": "main", "index": 0 }]] },
+    "Filter: Status = Send":{ "main": [[{ "node": "Send Gmail",           "type": "main", "index": 0 }]] },
+    "Send Gmail":           { "main": [[{ "node": "Update Status → Sent", "type": "main", "index": 0 }]] }
+  }
+}
